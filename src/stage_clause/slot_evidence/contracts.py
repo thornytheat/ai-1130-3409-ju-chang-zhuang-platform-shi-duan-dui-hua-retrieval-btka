@@ -15,7 +15,10 @@ from pydantic import (
 from typing_extensions import TypedDict
 
 
-POLICY = "把时点需求与每个主题的高版规则逐项对照，条款冲突和没证据分别记录。"
+POLICY = (
+    "把时点需求与每个主题的高版规则逐项对照：条款冲突、被明确废止或过期以及没证据分别记录；"
+    "当前有效条文给出不同门位时不得挑选有利门位。"
+)
 STAGE = "slot_evidence"
 
 
@@ -24,12 +27,19 @@ class RuleHitsValueItem(TypedDict):
     topic: StrictStr
 
 
+class RepealedReferenceItem(TypedDict):
+    repealed_by: StrictStr
+    repealed_id: StrictStr
+    topic: StrictStr
+
+
 class SlotEvidence(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True, allow_inf_nan=False)
 
-    rule_hits: list[RuleHitsValueItem]
-    required_topics: list[StrictStr]
     requested_minute: StrictInt
+    repealed_references: list[RepealedReferenceItem]
+    required_topics: list[StrictStr]
+    rule_hits: list[RuleHitsValueItem]
 
     @model_validator(mode="after")
     def check_document(self) -> Self:
@@ -48,6 +58,11 @@ class SlotEvidence(BaseModel):
             set(row["topic"] for row in self.rule_hits) <= set(self.required_topics)
         ):
             raise ValueError("返回的装台引用必须对应请求主题")
+        if not (
+            {row["topic"] for row in self.repealed_references}
+            <= set(self.required_topics)
+        ):
+            raise ValueError("废止记录必须对应请求主题")
         return self
 
 

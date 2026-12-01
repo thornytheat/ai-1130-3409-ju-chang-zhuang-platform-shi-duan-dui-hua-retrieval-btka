@@ -112,3 +112,101 @@ def test_result_edits_do_not_contaminate_a_second_review(inputs):
     prior["observations"].clear()
     assert inspect(inputs) == expected
     assert set(expected["inputs"]) == inputs.keys()
+
+
+CREW_RULES = [
+    {
+        "audience": "crew",
+        "from_day": 8,
+        "gate": "East dock",
+        "id": "G9",
+        "revision": 2,
+        "start": 1020,
+        "text": "Crew loading uses East dock after 17:00.",
+        "topic": "loadin",
+        "until_day": 20,
+        "venue": "Grand",
+    },
+    {
+        "audience": "crew",
+        "from_day": 1,
+        "gate": "West dock",
+        "id": "G7",
+        "revision": 1,
+        "start": 900,
+        "text": "Use West dock from 15:00.",
+        "topic": "loadin",
+        "until_day": 20,
+        "venue": "Grand",
+    },
+]
+
+
+def _multi_gate_inputs(gate=None, rules=None):
+    booking = {
+        "venue": "Grand",
+        "production": "opera",
+        "day": 10,
+        "question": "loadin",
+    }
+    if gate is not None:
+        booking["gate"] = gate
+    return {
+        "visible_rules": deepcopy(rules if rules is not None else CREW_RULES),
+        "booking": booking,
+        "required_topics": ["loadin"],
+    }
+
+
+def test_new_revision_without_asked_gate_keeps_old_gate_clause(inputs):
+    inputs.update(_multi_gate_inputs(gate="West dock"))
+    data = execute(inputs)
+    assert value_at(data, "rule_hits.0.sources.0.id") == "G7"
+    assert value_at(data, "asked_gate") == "West dock"
+    assert value_at(data, "retrieved_topics") == ["loadin"]
+
+
+def test_unasked_topic_keeps_every_effective_gate_as_separate_evidence(inputs):
+    inputs.update(_multi_gate_inputs())
+    data = execute(inputs)
+    ids = [d["id"] for d in value_at(data, "rule_hits.0.sources")]
+    assert ids == ["G9", "G7"]
+    gates = {d["gate"] for d in value_at(data, "rule_hits.0.sources")}
+    assert gates == {"East dock", "West dock"}
+
+
+def test_asking_one_gate_never_uses_older_clause_from_another_gate(inputs):
+    inputs.update(_multi_gate_inputs(gate="East dock"))
+    data = execute(inputs)
+    assert value_at(data, "rule_hits.0.sources.0.id") == "G9"
+
+
+def test_explicitly_repealed_clause_is_retired_not_cited(inputs):
+    rules = deepcopy(CREW_RULES)
+    rules[0]["repeals"] = ["G7"]
+    inputs.update(_multi_gate_inputs(gate="West dock", rules=rules))
+    data = execute(inputs)
+    assert value_at(data, "retrieved_topics") == []
+    assert value_at(data, "repealed_references") == [
+        {"topic": "loadin", "repealed_id": "G7", "repealed_by": "G9"}
+    ]
+    reviewed = inspect(inputs)
+    assert reviewed["observations"]["repealed_reference_ids"] == ["G7"]
+
+
+def test_same_revision_coequal_clauses_both_reach_evidence(inputs):
+    rules = deepcopy(CREW_RULES)
+    rules[1]["revision"] = 2
+    rules[1]["gate"] = "East dock"
+    inputs.update(_multi_gate_inputs(gate="East dock", rules=rules))
+    data = execute(inputs)
+    ids = [d["id"] for d in value_at(data, "rule_hits.0.sources")]
+    assert ids == ["G7", "G9"]
+
+
+def test_retrieval_is_deterministic_across_recomputation(inputs):
+    inputs.update(_multi_gate_inputs())
+    first = inspect(inputs)
+    second = inspect(deepcopy(inputs))
+    assert first == second
+    assert first["output_sha256"] == second["output_sha256"]

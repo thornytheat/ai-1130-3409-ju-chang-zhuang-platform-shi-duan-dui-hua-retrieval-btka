@@ -11,7 +11,7 @@ from pydantic import (
 )
 
 
-from typing_extensions import TypedDict
+from typing_extensions import NotRequired, TypedDict
 
 
 POLICY = "先根据场馆、适用日和角色限定可搜索条款，留存每类截断数量。"
@@ -30,6 +30,7 @@ class ClauseBookValueItem(TypedDict):
     from_day: StrictInt
     gate: StrictStr
     id: StrictStr
+    repeals: NotRequired[list[StrictStr]]
     revision: StrictInt
     start: StrictInt
     text: StrictStr
@@ -60,6 +61,15 @@ class ClauseAccess(BaseModel):
             raise ValueError("场地方条文编号必须唯一")
         if not (all(doc["topic"].strip() for doc in self.clause_book)):
             raise ValueError("装台规则缺少适用主题")
+        known_ids = {d["id"] for d in self.clause_book}
+        for doc in self.clause_book:
+            repeals = doc.get("repeals", [])
+            if any(not ref.strip() for ref in repeals):
+                raise ValueError("废止条文编号不得为空")
+            if doc["id"] in repeals:
+                raise ValueError("条文不能废止自身")
+            if unknown := sorted(set(repeals) - known_ids):
+                raise ValueError(f"废止了不存在的条文：{','.join(unknown)}")
         return self
 
 

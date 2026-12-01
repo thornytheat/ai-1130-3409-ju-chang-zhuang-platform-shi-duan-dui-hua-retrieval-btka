@@ -20,6 +20,7 @@ STAGE = "turn_bindings"
 
 class TurnsValueItem(TypedDict):
     day: NotRequired[StrictInt]
+    gate: NotRequired[StrictStr]
     production: NotRequired[StrictStr]
     question: NotRequired[StrictStr]
     venue: NotRequired[StrictStr]
@@ -38,6 +39,8 @@ class TurnBindings(BaseModel):
             raise ValueError("装台业务日期不得为负")
         if not (all(t.get("venue") is None or t["venue"].strip() for t in self.turns)):
             raise ValueError("场馆变更必须带非空名称")
+        if not (all(t.get("gate") is None or t["gate"].strip() for t in self.turns)):
+            raise ValueError("追问门位必须带非空名称")
         return self
 
 

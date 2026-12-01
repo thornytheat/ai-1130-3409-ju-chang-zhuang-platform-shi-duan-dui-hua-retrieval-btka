@@ -39,6 +39,9 @@ def make_production_reply_receipt(request: ProductionReply, output: dict) -> dic
         "gate_changes_needed": [
             r["gate"] for r in request.evidence if r["state"] == "too-early"
         ],
+        "retired_clause_topics": [
+            r["topic"] for r in request.evidence if r["state"] == "repealed"
+        ],
         "cites_to_read": sorted(
             {c["id"] for r in request.evidence for c in r["citations"]}
         ),

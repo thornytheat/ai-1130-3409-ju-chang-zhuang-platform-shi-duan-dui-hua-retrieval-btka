@@ -87,6 +87,21 @@ def test_contested_rule_routes_to_production(inputs):
     assert reviewed["outputs"] == sorted(data)
 
 
+def test_repealed_clause_routes_to_production_office(inputs):
+    change = {
+        "evidence": [
+            {"topic": "loadin", "state": "repealed", "gate": None, "citations": []}
+        ]
+    }
+    inputs.update(change)
+    data = execute(inputs)
+    assert value_at(data, "decision") == "manual-coordination"
+    assert value_at(data, "handoff.desk") == "production-office"
+    assert value_at(data, "handoff.followups") == ["loadin:repealed"]
+    reviewed = inspect(inputs)
+    assert reviewed["observations"]["retired_clause_topics"] == ["loadin"]
+
+
 def test_missing_booking_is_a_contract_failure(inputs):
     inputs.pop("booking")
     with pytest.raises(StageInputError) as invalid:

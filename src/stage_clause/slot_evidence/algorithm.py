@@ -6,20 +6,23 @@ def calculate(request: SlotEvidence) -> dict:
     required_topics = request.required_topics
     requested_minute = request.requested_minute
     retrieved = {row["topic"]: row["sources"] for row in rule_hits}
+    retired_topics = {
+        row["topic"] for row in request.repealed_references
+    }
     evidence = []
     for topic in required_topics:
         docs = retrieved.get(topic, [])
         positions = {(d["gate"], d["start"]) for d in docs}
         first = next(iter(positions)) if len(positions) == 1 else None
-        state = (
-            "missing"
-            if not docs
-            else "conflict"
-            if not first
-            else "allowed"
-            if requested_minute >= first[1]
-            else "too-early"
-        )
+        if not docs:
+            state = "repealed" if topic in retired_topics else "missing"
+        elif not first:
+            # 当前有效条文指向不同门位：不得挑一个有利门位，留给筹备裁决。
+            state = "conflict"
+        elif requested_minute >= first[1]:
+            state = "allowed"
+        else:
+            state = "too-early"
         evidence.append(
             {
                 "topic": topic,
@@ -39,6 +42,9 @@ def make_slot_evidence_receipt(request: SlotEvidence, output: dict) -> dict:
         "gates_witnessed": [r["gate"] for r in output["evidence"] if r["gate"]],
         "unsupported_requirements": [
             r["topic"] for r in output["evidence"] if r["state"] == "missing"
+        ],
+        "retired_requirements": [
+            r["topic"] for r in output["evidence"] if r["state"] == "repealed"
         ],
         "blocked_by_open_time": [
             r["topic"] for r in output["evidence"] if r["state"] == "too-early"

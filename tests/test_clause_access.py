@@ -122,6 +122,30 @@ def test_missing_booking_is_a_contract_failure(inputs):
         execute(inputs)
     assert invalid.value.stage == "clause_access"
     assert invalid.value.fields == [{"field": "booking", "kind": "missing"}]
+
+
+def test_repeals_must_reference_an_existing_clause(inputs):
+    inputs["clause_book"][0]["repeals"] = ["G404"]
+    with pytest.raises(StageInputError) as invalid:
+        execute(inputs)
+    assert invalid.value.stage == "clause_access"
+    assert invalid.value.fields
+
+
+def test_a_clause_cannot_repeal_itself(inputs):
+    inputs["clause_book"][0]["repeals"] = ["G9"]
+    with pytest.raises(StageInputError) as invalid:
+        execute(inputs)
+    assert invalid.value.stage == "clause_access"
+    assert invalid.value.fields
+
+
+def test_repeals_field_flows_through_to_visible_rules(inputs):
+    inputs["clause_book"][0]["repeals"] = ["G7"]
+    data = execute(inputs)
+    visible = {rule["id"]: rule for rule in data["visible_rules"]}
+    assert list(visible) == ["G9"]
+    assert visible["G9"]["repeals"] == ["G7"]
     assert "booking" in schema()["required"]
 
 

@@ -1,0 +1,45 @@
+{
+  "turns": [
+    {
+      "venue": "Grand",
+      "production": "opera",
+      "day": 10
+    },
+    {
+      "question": "loadin",
+      "gate": "West dock"
+    }
+  ],
+  "clause_book": [
+    {
+      "id": "G9",
+      "venue": "Grand",
+      "revision": 2,
+      "from_day": 8,
+      "until_day": 20,
+      "audience": "crew",
+      "topic": "loadin",
+      "text": "Crew loading uses East dock after 17:00; the West dock rule is repealed.",
+      "gate": "East dock",
+      "start": 1020,
+      "repeals": ["G7"]
+    },
+    {
+      "id": "G7",
+      "venue": "Grand",
+      "revision": 1,
+      "from_day": 1,
+      "until_day": 20,
+      "audience": "crew",
+      "topic": "loadin",
+      "text": "Use West dock from 15:00.",
+      "gate": "West dock",
+      "start": 900
+    }
+  ],
+  "role": "crew",
+  "required_topics": [
+    "loadin"
+  ],
+  "requested_minute": 1035
+}

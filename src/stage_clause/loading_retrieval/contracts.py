@@ -11,10 +11,13 @@ from pydantic import (
 )
 
 
-from typing_extensions import TypedDict
+from typing_extensions import NotRequired, TypedDict
 
 
-POLICY = "按主题召回可见条文，优先当前有效的最高版次，同版冲突进入多条证据。"
+POLICY = (
+    "按主题与门位召回可见条文：优先各门位当前有效的最高版次；新版未写到所问门位时，"
+    "不得顶替写到该门位的旧有效条文；被明确废止的条文只作历史记录；同主题多门位冲突进入多条证据。"
+)
 STAGE = "loading_retrieval"
 
 
@@ -23,6 +26,7 @@ class VisibleRulesValueItem(TypedDict):
     from_day: StrictInt
     gate: StrictStr
     id: StrictStr
+    repeals: NotRequired[list[StrictStr]]
     revision: StrictInt
     start: StrictInt
     text: StrictStr
@@ -33,6 +37,7 @@ class VisibleRulesValueItem(TypedDict):
 
 class BookingValue(TypedDict):
     day: StrictInt
+    gate: NotRequired[StrictStr | None]
     production: StrictStr
     question: StrictStr | None
     venue: StrictStr

@@ -4,7 +4,13 @@ from .contracts import TurnBindings
 def calculate(request: TurnBindings) -> dict:
     turns = request.turns
     state = {}
-    initial = {"venue": None, "production": None, "day": None, "question": None}
+    initial = {
+        "venue": None,
+        "production": None,
+        "day": None,
+        "question": None,
+        "gate": None,
+    }
     for row in turns:
         if row.get("venue") and row["venue"] != state.get("venue"):
             state.clear()
@@ -14,7 +20,7 @@ def calculate(request: TurnBindings) -> dict:
     resolved = initial | state
     inherited = sorted(
         k
-        for k in ("venue", "day", "production")
+        for k in ("venue", "day", "production", "gate")
         if turns and k not in turns[-1] and resolved[k] is not None
     )
     return {"booking": resolved, "turn_count": len(turns), "inherited": inherited}

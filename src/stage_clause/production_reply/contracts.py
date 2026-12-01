@@ -48,7 +48,8 @@ class ProductionReply(BaseModel):
             raise ValueError("装台答复的主题证据需逐项唯一")
         if not (
             all(
-                r["state"] in ("missing", "conflict", "allowed", "too-early")
+                r["state"]
+                in ("missing", "conflict", "allowed", "too-early", "repealed")
                 for r in self.evidence
             )
         ):

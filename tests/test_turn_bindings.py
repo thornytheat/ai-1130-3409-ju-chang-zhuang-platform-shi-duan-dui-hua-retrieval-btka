@@ -71,6 +71,45 @@ def test_day_revision_overrides_previous_mention(inputs):
     assert reviewed["outputs"] == sorted(data)
 
 
+def test_asked_gate_is_inherited_within_the_same_venue(inputs):
+    change = {
+        "turns": [
+            {"venue": "Grand", "production": "opera", "day": 10,
+             "gate": "West dock"},
+            {"question": "loadin"},
+        ]
+    }
+    inputs.update(change)
+    data = execute(inputs)
+    assert value_at(data, "booking.gate") == "West dock"
+    assert value_at(data, "inherited") == ["day", "gate", "production", "venue"]
+
+
+def test_venue_switch_clears_the_asked_gate(inputs):
+    change = {
+        "turns": [
+            {"venue": "Grand", "production": "opera", "day": 10,
+             "gate": "West dock"},
+            {"venue": "Depot", "question": "loadin"},
+        ]
+    }
+    inputs.update(change)
+    data = execute(inputs)
+    assert value_at(data, "booking.venue") == "Depot"
+    assert value_at(data, "booking.gate") is None
+    assert value_at(data, "booking.production") is None
+    assert value_at(data, "booking.day") is None
+
+
+def test_blank_gate_is_a_contract_failure(inputs):
+    change = {"turns": [{"venue": "Grand", "gate": "   "}]}
+    inputs.update(change)
+    with pytest.raises(StageInputError) as invalid:
+        execute(inputs)
+    assert invalid.value.stage == "turn_bindings"
+    assert invalid.value.fields
+
+
 def test_missing_turns_is_a_contract_failure(inputs):
     inputs.pop("turns")
     with pytest.raises(StageInputError) as invalid:
